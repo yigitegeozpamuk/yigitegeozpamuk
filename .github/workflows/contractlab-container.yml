@@ -1,0 +1,25 @@
+name: ContractLab container smoke test
+on:
+  push:
+    paths: ['labs/contractlab/**', '.github/workflows/contractlab-container.yml']
+  pull_request:
+    paths: ['labs/contractlab/**', '.github/workflows/contractlab-container.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/contractlab
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: |
+          curl --fail http://127.0.0.1:8080/health/ready
+          curl --fail -X PUT -H 'If-None-Match: *' -d '{"quantity":5}' http://127.0.0.1:8080/stock/demo
+          docker compose down
+          docker compose up --wait --wait-timeout 90
+          curl --fail http://127.0.0.1:8080/stock/demo | python3 -c 'import json,sys; assert json.load(sys.stdin)["quantity"] == 5'
+      - if: always()
+        run: docker compose down -v
