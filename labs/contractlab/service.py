@@ -5,7 +5,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def server(db, port=8080):
+def server(db, port=8080, host="127.0.0.1"):
     with closing(sqlite3.connect(db)) as c, c:
         c.execute('CREATE TABLE IF NOT EXISTS stock (sku TEXT PRIMARY KEY, quantity INTEGER NOT NULL CHECK(quantity >= 0), version INTEGER NOT NULL)')
     class Handler(BaseHTTPRequestHandler):
@@ -25,6 +25,15 @@ def server(db, port=8080):
             return match.group(1) if match else None
 
         def do_GET(self):
+            if self.path == "/health/live":
+                return self.reply(200, {"status": "alive"})
+            if self.path == "/health/ready":
+                try:
+                    with closing(sqlite3.connect(db, timeout=1)) as c:
+                        c.execute("SELECT version FROM stock LIMIT 1").fetchall()
+                except sqlite3.Error:
+                    return self.reply(503, {"status": "unavailable"})
+                return self.reply(200, {"status": "ready"})
             sku = self.sku()
             with closing(sqlite3.connect(db)) as c:
                 row = c.execute('SELECT quantity, version FROM stock WHERE sku=?', (sku,)).fetchone()
@@ -62,7 +71,7 @@ def server(db, port=8080):
                 else:
                     version, status = None, 412
             self.reply(status, {'sku': sku, 'quantity': quantity} if version else {'error': 'precondition failed'}, version)
-    return ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    return ThreadingHTTPServer((host, port), Handler)
 
 
 if __name__ == '__main__':
@@ -70,6 +79,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--db', default='inventory.db')
     p.add_argument('--port', type=int, default=8080)
+    p.add_argument("--host", default="127.0.0.1")
     args = p.parse_args()
-    with server(args.db, args.port) as http:
+    with server(args.db, args.port, args.host) as http:
         http.serve_forever()
