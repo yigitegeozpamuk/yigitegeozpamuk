@@ -64,7 +64,8 @@ These are technologies I use or am actively learning, rather than claims of expe
 | [**SentinelGate**](./labs/sentinelgate) | Atomic token-bucket rate limiting, bounded client state and concurrency | 7 local tests passed; CI configured |
 | [**NetPulse**](./labs/netpulse) | Async TCP health checks, bounded worker pool and JSON reporting | Seven test cases; CI configured, execution unverified |
 | [**CircuitForge**](./labs/circuitforge) | Java concurrency, circuit breaker state machine and stale completion protection | Six executable test cases; CI configured, execution unverified |
-| [**ContractLab**](./labs/contractlab) | Versioned REST API, SQLite, health probes and Docker Compose | 9 local tests passed; container CI configured, unverified |
+| [**ContractLab**](./labs/contractlab) | Versioned REST API, SQLite, health probes and Docker Compose | 9 local tests passed; container CI configured, unverified | 
+| [**AccessLedger**](./labs/accessledger) | Tenant isolation, role authorization, credential revocation and atomic write audit | 8 local tests passed; CI configured |
 
 AI-assisted learning projects with source code and documented tradeoffs. See each lab for setup, limitations and verification.
 
