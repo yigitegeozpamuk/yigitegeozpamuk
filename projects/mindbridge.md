@@ -1,21 +1,21 @@
+[← Portfolio](../README.md)
+
 # MindBridge
 
-**Student wellbeing platform · In development**
+A focus and reflection app for students who sit down to study and need help deciding where to begin.
 
-MindBridge explores a non-clinical digital space for students to reflect, organize their routines and access wellbeing resources.
+![MindBridge, student focus and reflection](../assets/mindbridge-card.svg)
 
-## Product scope
+### One small step
 
-- Guided reflection and self-check concepts
-- Journal, planner and focus tools
-- Accessible and thoughtful user experience
+A student can write an achievable first action, such as “Open the assignment and read one line.” After trying it, they can record whether it helped. Saving those steps in the browser is an explicit choice.
 
-## Technical direction
+The focus timer follows the same design principle. Finishing a timer tells the app that time has elapsed. The student decides whether they met their goal and whether to turn that reflection into a journal entry.
 
-Python and FastAPI backend with a web frontend. The project explores modular architecture, validation and privacy-conscious design.
+### How the app remembers
 
-## Status
+The JavaScript frontend supports a guest workflow. The Python and FastAPI backend handles account-scoped journals, with SQLAlchemy for storage and Alembic for database migrations. Guest records can be imported into an account explicitly.
 
-In development. Features described here represent the product scope and are not a guarantee of production readiness. Source code remains private.
+A Playwright scenario follows the small-step journey through feedback, optional browser storage and a page reload. It checks whether the chosen step is still there when the student returns.
 
-[Back to portfolio](../README.md)
+*Private, AI-assisted student project in development.*

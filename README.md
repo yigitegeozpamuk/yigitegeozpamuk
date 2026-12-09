@@ -1,8 +1,8 @@
 ![Yiğit Ege Özpamuk · Software engineering and product design](./assets/profile-banner.svg)
 
-I'm a Software Engineering BSc student at the University of Europe for Applied Sciences in Potsdam. I prototype interfaces in Figma and build backend projects in Python and Java. One question I like to test in code is what happens when two requests arrive at the same time.
+I study software engineering at the University of Europe for Applied Sciences in Potsdam. I design interfaces in Figma and build the services behind them in Python and Java. My projects range from helping a student start a study session to handling two clients updating the same inventory item.
 
-**Based in Berlin · Available for software or product engineering internships in Germany from late July 2027.**
+**Berlin, Germany** · Seeking a software or product engineering internship from **late July 2027**.
 
 ## Selected engineering work
 
@@ -16,11 +16,13 @@ These are AI-assisted learning projects. Each project includes setup instruction
 
 ## Product & design
 
-**[CRAVE](./projects/crave.md)** — A mobile-first food discovery project. The design starts with a short video feed and explores how someone can find a dish again after scrolling past it. Web frontend and Supabase. Private project in development.
+<a href="./projects/crave.md"><img src="./assets/crave-card.svg" alt="Explore CRAVE, a food discovery app" width="48%"></a> <a href="./projects/mindbridge.md"><img src="./assets/mindbridge-card.svg" alt="Explore MindBridge, a student focus and reflection app" width="48%"></a>
 
-**[MindBridge](./projects/mindbridge.md)** — A student wellbeing project that brings reflection, planning and focus tools into one web experience. Python and FastAPI backend. Private project in development.
+[**CRAVE**](./projects/crave.md) lets viewers save dishes from a short-video feed into searchable collections. Built with Next.js, TypeScript and Supabase.
 
-**[CrowdShield](./projects/crowdshield.md)** — An academic systems design project about crowd monitoring at events. The work focuses on operator needs, system requirements and how to divide responsibilities between components.
+[**MindBridge**](./projects/mindbridge.md) helps students choose a first step, start a focus session and reflect on what helped. Built with JavaScript, Python and FastAPI.
+
+[**CrowdShield**](./projects/crowdshield.md) is my academic systems design project on crowd monitoring and the information venue staff need during an event.
 
 ## Further engineering work
 

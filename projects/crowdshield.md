@@ -1,18 +1,15 @@
+[← Portfolio](../README.md)
+
 # CrowdShield
 
-**Intelligent Crowd & Crowd Safety Management System — academic project in development**
+An academic software engineering design project exploring how venue staff could monitor a crowd during an event.
 
-A software engineering project exploring how a system could support crowd monitoring, event operations and safety-oriented decision-making.
+![CrowdShield, event operations design](../assets/crowdshield-card.svg)
 
-## Design focus
+### The operator's question
 
-- Crowd and venue management concepts
-- Modular, reusable software architecture
-- System modeling, diagrams and requirements analysis
-- Clear operator-facing interfaces
+If crowd conditions change in one part of a venue, what information would an operator need before deciding what to do? That question frames the requirements work. The proposed interface needs to connect a condition to a location and make the relevant event context easy to find.
 
-## Status
+### Design scope
 
-Academic project in development. These are design objectives, not validated safety capabilities. This project is not a certified emergency management system.
-
-[Back to portfolio](../README.md)
+The project uses system diagrams and requirements analysis to examine responsibilities across crowd monitoring, venue management and operator-facing views. Its current scope is academic design. Operational performance and safety outcomes have yet to be validated.
