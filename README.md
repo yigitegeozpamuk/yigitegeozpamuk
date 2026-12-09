@@ -67,6 +67,8 @@ These are technologies I use or am actively learning, rather than claims of expe
 | [**ContractLab**](./labs/contractlab) | Versioned REST API, SQLite, health probes and Docker Compose | 9 local tests passed; container CI configured, unverified | 
 | [**AccessLedger**](./labs/accessledger) | Tenant isolation, role authorization, credential revocation and atomic write audit | 8 local tests passed; CI configured |
 
+| [**HTTP Resilience**](./labs/http-resilience) | Java HTTP client, timeout, bulkhead and concurrent metrics | Local JDK 21 integration harness passed; CI configured |
+
 AI-assisted learning projects with source code and documented tradeoffs. See each lab for setup, limitations and verification.
 
 ## Technical toolbox
