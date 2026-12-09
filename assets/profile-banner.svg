@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101827"/><stop offset="1" stop-color="#243c59"/></linearGradient><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern></defs><rect width="1200" height="310" rx="22" fill="url(#bg)"/><rect width="1200" height="310" rx="22" fill="url(#grid)"/><g fill="none" stroke="#85c5ff" stroke-opacity=".24"><circle cx="1080" cy="150" r="175"/><circle cx="1080" cy="150" r="130"/><circle cx="1080" cy="150" r="85"/><path d="M900 150H1200M1080 0V310"/></g><g font-family="Arial, Helvetica, sans-serif"><text x="60" y="65" fill="#8ecbff" font-size="15" letter-spacing="4">ENGINEERING / DESIGN / PRODUCT</text><text x="56" y="145" fill="#fff" font-size="52" font-weight="700">Yiğit Ege Özpamuk</text><text x="60" y="192" fill="#d0e1f3" font-size="23">Building digital experiences with purpose.</text><path d="M60 220H710" stroke="#ffffff" stroke-opacity=".18"/><text x="60" y="260" fill="#a5bdd5" font-size="16">BERLIN / POTSDAM, DE</text><circle cx="354" cy="254" r="5" fill="#82d8b5"/><text x="370" y="260" fill="#a5bdd5" font-size="16">OPEN TO INTERNSHIPS · SUMMER 2027</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="218" viewBox="0 0 1120 218" role="img" aria-labelledby="title desc">
+  <title id="title">Yiğit Ege Özpamuk</title>
+  <desc id="desc">Software engineering and product design. A cream and mint typographic banner on deep green.</desc>
+  <rect width="1120" height="218" rx="14" fill="#153731"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="54" y="106" fill="#fff8e9" font-size="66" font-weight="700" letter-spacing="-2">Yiğit Ege Özpamuk</text>
+    <text x="58" y="159" fill="#b9ddca" font-size="29">Software engineering &amp; product design</text>
+  </g>
+  <g transform="translate(864 35)" fill="none" stroke="#abd4bb" stroke-width="2">
+    <rect x="0" y="0" width="132" height="108" rx="9"/>
+    <rect x="23" y="21" width="132" height="108" rx="9" fill="#21483e"/>
+    <rect x="46" y="42" width="132" height="108" rx="9" fill="#315949"/>
+    <path d="M66 70h92" stroke="#d4e4cb"/>
+    <path d="m84 90-14 12 14 12m53-24 14 12-14 12m-21-26-10 29" stroke="#f1ddb3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
