@@ -1,0 +1,29 @@
+name: Spatial lab tests
+on:
+  push:
+    paths:
+      - 'labs/spatial/**'
+      - '.github/workflows/spatial-labs.yml'
+  pull_request:
+    paths:
+      - 'labs/spatial/**'
+      - '.github/workflows/spatial-labs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [gesturelab, phantom, aether, spectra]
+    defaults:
+      run:
+        working-directory: labs/spatial/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
