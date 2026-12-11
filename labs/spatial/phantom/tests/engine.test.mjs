@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createRun,step,runScenario,metrics,benchmark,scenarios} from '../src/engine.mjs';
+test('seeded repeatability',()=>assert.deepEqual(runScenario('compound','guarded',42),runScenario('compound','guarded',42)));
+test('nominal operation stays running',()=>assert.equal(metrics(runScenario('nominal','guarded')).availability,100));
+test('guarded outage has hold events',()=>{let s=runScenario('network','guarded');assert.equal(s.events[0].state,'Hold');assert.ok(s.events.some(e=>e.state==='Running'));assert.equal(metrics(s).unsafe,0)});
+test('baseline outage has unsafe time',()=>assert.ok(metrics(runScenario('network','baseline')).unsafe>0));
+test('thermal fault triggers hold',()=>assert.ok(runScenario('thermal','guarded').events.some(e=>e.event==='Thermal limit')));
+test('battery triggers hold',()=>assert.ok(runScenario('battery','guarded').events.some(e=>e.event==='Battery reserve')));
+test('all scenarios bounded and metrics consistent',()=>{for(const r of benchmark()){for(const m of [r.baseline,r.guarded]){assert.ok(m.availability>=0&&m.availability<=100);assert.ok(m.unsafe>=0&&m.unsafe<=180);assert.ok(Math.abs(m.availability+100*m.hold/180-100)<.1)}}});
+test('fixed horizon and no post-completion evolution',()=>{const r=runScenario('nominal','baseline');assert.equal(r.time,60);assert.equal(r.history.length,300);step(r);assert.equal(r.history.length,300)});
+test('reject unknown configuration',()=>assert.throws(()=>createRun('bad')));
