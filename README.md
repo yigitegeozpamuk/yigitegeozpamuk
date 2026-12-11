@@ -26,14 +26,14 @@ These are AI-assisted learning projects. Each project includes setup instruction
 
 ## Spatial computing & computer vision — prototype series
 
-Four AI-assisted learning prototypes exploring local camera processing, industrial reliability and spatial interfaces. Source releases are prepared locally; standalone repositories have not been published yet.
+Four AI-assisted learning prototypes exploring local camera processing, industrial reliability and spatial interfaces. [Browse the source code, setup guides and tests](./labs/spatial). The four projects are maintained as independent directories in this portfolio repository.
 
 | Project | Engineering focus | Validation |
 | --- | --- | --- |
-| **GestureLab** | Two-hand interaction, adaptive smoothing and browser-based image effects | 11 automated tests |
-| **PHANTOM** | Synthetic industrial failure simulation and fixed visual-signal inspection | 14 automated tests |
-| **AETHER** | Relative depth visualization and single-frame point cloud export | 9 automated tests |
-| **SPECTRA** | RGB image analysis, luminance histograms, focus peaking and color sampling | 12 automated tests |
+| [**GestureLab**](./labs/spatial/gesturelab) | Two-hand interaction, adaptive smoothing and browser-based image effects | 11 automated tests |
+| [**PHANTOM**](./labs/spatial/phantom) | Synthetic industrial failure simulation and fixed visual-signal inspection | 14 automated tests |
+| [**AETHER**](./labs/spatial/aether) | Relative depth visualization and single-frame point cloud export | 9 automated tests |
+| [**SPECTRA**](./labs/spatial/spectra) | RGB image analysis, luminance histograms, focus peaking and color sampling | 12 automated tests |
 
 These are research and learning prototypes, not production or safety-certified systems. Physical camera and model validation remain separate from automated numerical tests.
 
