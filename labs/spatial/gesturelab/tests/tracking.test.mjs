@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DualHandTracker} from '../tracking.mjs';
+const hand=(x,y)=>Array.from({length:21},()=>({x,y}));
+const pair=[hand(.25,.2),hand(.75,.8)];
+test('two hands acquire a region immediately',()=>{const t=new DualHandTracker();const r=t.update(pair,100,100,100);assert.equal(r.state,'live');assert.deepEqual(r.rect,[25,20,50,60]);});
+test('temporary dropout holds region but marks signal as stale',()=>{const t=new DualHandTracker();const r=t.update(pair,100,100,100);const hold=t.update([pair[0]],200,100,100);assert.equal(hold.state,'holding');assert.equal(hold.count,1);assert.deepEqual(hold.rect,r.rect);});
+test('expired signal clears region',()=>{const t=new DualHandTracker();t.update(pair,100,100,100);assert.equal(t.update([],321,100,100).rect,null);});
+test('reacquisition after expiry starts fresh',()=>{const t=new DualHandTracker();t.update(pair,0,100,100);const r=t.update([hand(.1,.1),hand(.4,.4)],500,100,100);assert.equal(r.state,'live');assert.equal(r.rect[0],60);});
+test('reordering input hands does not move region',()=>{const t=new DualHandTracker();const r=t.update(pair,100,100,100);assert.deepEqual(t.update([...pair].reverse(),133,100,100).rect,r.rect);});
+test('adaptive filter moves toward new point without overshoot',()=>{const t=new DualHandTracker();t.update(pair,100,100,100);const r=t.update([hand(.25,.2),hand(.65,.8)],133,100,100);assert.ok(r.rect[0]>25&&r.rect[0]<35);});
