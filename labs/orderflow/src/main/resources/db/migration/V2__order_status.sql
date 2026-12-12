@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN status varchar(16) NOT NULL DEFAULT 'PLACED' CHECK (status IN ('PLACED','CANCELLED'));
