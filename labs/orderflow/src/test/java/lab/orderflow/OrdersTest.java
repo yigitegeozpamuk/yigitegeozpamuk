@@ -71,4 +71,29 @@ class OrdersTest {
         assertEquals(8,Collections.frequency(results,200));
         assertEquals(7,stock()); assertEquals(1,count());
     }
+    int cancel(UUID id) {
+        return http.exchange("/orders/"+id+"/cancellation",HttpMethod.PUT,HttpEntity.EMPTY,String.class).getStatusCode().value();
+    }
+    @Test void cancellationReplayDoesNotRestockTwice() {
+        UUID id=UUID.randomUUID();
+        assertEquals(200,put(id,3));
+        assertEquals(200,cancel(id)); assertEquals(200,cancel(id));
+        assertEquals(10,stock()); assertEquals(1,count());
+        assertEquals(200,put(id,3)); assertEquals(10,stock());
+        assertEquals("CANCELLED",db.queryForObject("SELECT status FROM orders WHERE id=?",String.class,id));
+    }
+    @Test void unknownCancellation() {
+        assertEquals(404,cancel(UUID.randomUUID())); assertEquals(10,stock());
+    }
+    @Test void concurrentCancellation() throws Exception {
+        UUID id=UUID.randomUUID(); assertEquals(200,put(id,3));
+        try(var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var gate=new CountDownLatch(1);
+            var futures=new ArrayList<Future<Integer>>();
+            for(int i=0;i<8;i++) futures.add(pool.submit(()->{gate.await();return cancel(id);}));
+            gate.countDown();
+            for(var f:futures) assertEquals(200,f.get(30,TimeUnit.SECONDS));
+        }
+        assertEquals(10,stock()); assertEquals(1,count());
+    }
 }
