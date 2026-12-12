@@ -16,7 +16,7 @@ public class App {
 }
 
 record OrderRequest(String sku, int quantity) {}
-record Order(UUID id, String sku, int quantity) {}
+record Order(UUID id, String sku, int quantity, String status) {}
 
 @Service
 class Orders {
@@ -33,8 +33,8 @@ class Orders {
         int claimed = db.update("INSERT INTO orders(id,sku,quantity) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING",
             id, request.sku(), request.quantity());
         if (claimed == 0) {
-            Order existing = db.queryForObject("SELECT id,sku,quantity FROM orders WHERE id=?",
-                (rs,n) -> new Order(rs.getObject("id", UUID.class),rs.getString("sku"),rs.getInt("quantity")), id);
+            Order existing = db.queryForObject("SELECT id,sku,quantity,status FROM orders WHERE id=?",
+                (rs,n) -> new Order(rs.getObject("id", UUID.class),rs.getString("sku"),rs.getInt("quantity"),rs.getString("status")), id);
             if (!existing.sku().equals(request.sku()) || existing.quantity() != request.quantity())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key reused");
             return existing;
@@ -43,7 +43,23 @@ class Orders {
             request.quantity(),request.sku(),request.quantity());
         if (changed != 1)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unavailable stock");
-        return new Order(id,request.sku(),request.quantity());
+        return new Order(id,request.sku(),request.quantity(),"PLACED");
+    }
+    @Transactional
+    public Order cancel(UUID id) {
+        // Lock order first, then inventory: same lock order as placement.
+        var rows = db.query("SELECT id,sku,quantity,status FROM orders WHERE id=? FOR UPDATE",
+            (rs,n) -> new Order(rs.getObject("id", UUID.class),rs.getString("sku"),
+                rs.getInt("quantity"),rs.getString("status")), id);
+        if (rows.isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown order");
+        Order order = rows.getFirst();
+        if (order.status().equals("CANCELLED")) return order;
+        if (db.update("UPDATE inventory SET available=available+? WHERE sku=?",
+                order.quantity(),order.sku()) != 1)
+            throw new IllegalStateException("Missing inventory for order");
+        db.update("UPDATE orders SET status='CANCELLED' WHERE id=?",id);
+        return new Order(id,order.sku(),order.quantity(),"CANCELLED");
     }
 }
 
@@ -56,4 +72,6 @@ class OrderController {
     Order place(@PathVariable UUID id, @RequestBody OrderRequest request) {
         return orders.place(id,request);
     }
+    @PutMapping("/{id}/cancellation")
+    Order cancel(@PathVariable UUID id) { return orders.cancel(id); }
 }
