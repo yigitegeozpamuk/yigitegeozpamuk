@@ -1,5 +1,7 @@
 package lab.orderflow;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,6 +41,8 @@ class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
+                // Let the container render errors from requests that already passed authorization.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/orders/*").hasAnyRole("READER", "OPERATOR")
                 .requestMatchers(HttpMethod.PUT, "/orders/*", "/orders/*/cancellation").hasRole("OPERATOR")
                 .anyRequest().denyAll())
