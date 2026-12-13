@@ -45,6 +45,13 @@ class Orders {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unavailable stock");
         return new Order(id,request.sku(),request.quantity(),"PLACED");
     }
+    public Order get(UUID id) {
+        var rows = db.query("SELECT id,sku,quantity,status FROM orders WHERE id=?",
+            (rs,n) -> new Order(rs.getObject("id", UUID.class),rs.getString("sku"),
+                rs.getInt("quantity"),rs.getString("status")), id);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown order");
+        return rows.getFirst();
+    }
     @Transactional
     public Order cancel(UUID id) {
         // Lock order first, then inventory: same lock order as placement.
@@ -68,6 +75,8 @@ class Orders {
 class OrderController {
     private final Orders orders;
     OrderController(Orders orders) { this.orders = orders; }
+    @GetMapping("/{id}")
+    Order get(@PathVariable UUID id) { return orders.get(id); }
     @PutMapping("/{id}")
     Order place(@PathVariable UUID id, @RequestBody OrderRequest request) {
         return orders.place(id,request);

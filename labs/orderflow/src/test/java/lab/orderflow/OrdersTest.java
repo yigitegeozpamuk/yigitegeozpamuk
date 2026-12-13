@@ -20,10 +20,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class OrdersTest {
     @Container static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:16");
     @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
+        r.add("ORDERFLOW_OPERATOR_PASSWORD", () -> OP);
+        r.add("ORDERFLOW_READER_PASSWORD", () -> READER);
         r.add("spring.datasource.url",pg::getJdbcUrl);
         r.add("spring.datasource.username",pg::getUsername);
         r.add("spring.datasource.password",pg::getPassword);
     }
+    static final String OP = "operator-test-password";
+    static final String READER = "reader-test-password";
     @Autowired JdbcTemplate db;
     @Autowired TestRestTemplate http;
     @BeforeEach void reset() {
@@ -31,7 +35,7 @@ class OrdersTest {
         db.update("UPDATE inventory SET available=10 WHERE sku='demo'");
     }
     int put(UUID id,int qty) {
-        return http.exchange("/orders/"+id,HttpMethod.PUT,new HttpEntity<>(new OrderRequest("demo",qty)),String.class).getStatusCode().value();
+        return http.withBasicAuth("operator",OP).exchange("/orders/"+id,HttpMethod.PUT,new HttpEntity<>(new OrderRequest("demo",qty)),String.class).getStatusCode().value();
     }
     int stock() { return db.queryForObject("SELECT available FROM inventory WHERE sku='demo'",Integer.class); }
     int count() { return db.queryForObject("SELECT count(*) FROM orders",Integer.class); }
@@ -72,7 +76,7 @@ class OrdersTest {
         assertEquals(7,stock()); assertEquals(1,count());
     }
     int cancel(UUID id) {
-        return http.exchange("/orders/"+id+"/cancellation",HttpMethod.PUT,HttpEntity.EMPTY,String.class).getStatusCode().value();
+        return http.withBasicAuth("operator",OP).exchange("/orders/"+id+"/cancellation",HttpMethod.PUT,HttpEntity.EMPTY,String.class).getStatusCode().value();
     }
     @Test void cancellationReplayDoesNotRestockTwice() {
         UUID id=UUID.randomUUID();
@@ -95,5 +99,32 @@ class OrdersTest {
             for(var f:futures) assertEquals(200,f.get(30,TimeUnit.SECONDS));
         }
         assertEquals(10,stock()); assertEquals(1,count());
+    }
+    @Test void anonymousAndWrongPasswordCannotWrite() {
+        UUID id=UUID.randomUUID();
+        var body=new HttpEntity<>(new OrderRequest("demo",3));
+        assertEquals(401,http.exchange("/orders/"+id,HttpMethod.PUT,body,String.class).getStatusCode().value());
+        assertEquals(401,http.withBasicAuth("operator","wrong").exchange("/orders/"+id,HttpMethod.PUT,body,String.class).getStatusCode().value());
+        assertEquals(10,stock()); assertEquals(0,count());
+    }
+    @Test void readerCanReadButCannotPlaceOrCancel() {
+        UUID id=UUID.randomUUID(); assertEquals(200,put(id,3));
+        var reader=http.withBasicAuth("reader",READER);
+        var response=reader.getForEntity("/orders/"+id,Order.class);
+        assertEquals(200,response.getStatusCode().value());
+        assertEquals(new Order(id,"demo",3,"PLACED"),response.getBody());
+        assertEquals(403,reader.exchange("/orders/"+UUID.randomUUID(),HttpMethod.PUT,
+            new HttpEntity<>(new OrderRequest("demo",1)),String.class).getStatusCode().value());
+        assertEquals(403,reader.exchange("/orders/"+id+"/cancellation",HttpMethod.PUT,
+            HttpEntity.EMPTY,String.class).getStatusCode().value());
+        assertEquals(7,stock()); assertEquals(1,count());
+        assertEquals(200,cancel(id));
+        assertEquals("CANCELLED",reader.getForObject("/orders/"+id,Order.class).status());
+    }
+    @Test void readsRequireAuthenticationAndUnknownOrderReturns404() {
+        String path="/orders/"+UUID.randomUUID();
+        assertEquals(401,http.getForEntity(path,String.class).getStatusCode().value());
+        assertEquals(404,http.withBasicAuth("reader",READER).getForEntity(path,String.class).getStatusCode().value());
+        assertEquals(404,http.withBasicAuth("operator",OP).getForEntity(path,String.class).getStatusCode().value());
     }
 }

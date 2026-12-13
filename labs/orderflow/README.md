@@ -6,12 +6,14 @@ AI-assisted educational implementation, not professional experience or a deploye
 Requires Java 21, Maven 3.9+ and Docker with Compose. Set a local development password in your shell (do not commit it):
 ```sh
 export DB_PASSWORD="$(openssl rand -hex 24)"
+export ORDERFLOW_OPERATOR_PASSWORD="$(openssl rand -hex 24)"
+export ORDERFLOW_READER_PASSWORD="$(openssl rand -hex 24)"
 docker compose up -d
 mvn spring-boot:run
 ```
 Wait for PostgreSQL to accept connections before starting the application. Reuse the same password for an existing database volume. In another terminal:
 ```sh
-curl -i -X PUT http://127.0.0.1:8080/orders/11111111-1111-4111-8111-111111111111 -H 'Content-Type: application/json' -d '{"sku":"demo","quantity":3}'
+curl -i -u "operator:$ORDERFLOW_OPERATOR_PASSWORD" -X PUT http://127.0.0.1:8080/orders/11111111-1111-4111-8111-111111111111 -H 'Content-Type: application/json' -d '{"sku":"demo","quantity":3}'
 ```
 Repeat to replay without decrementing stock again. Change quantity with the same UUID to receive 409. Stop the app and run docker compose down; the volume persists.
 
@@ -28,9 +30,23 @@ V2 adds a constrained status column without editing the original migration. Canc
 Run `mvn test` with Docker running. Testcontainers starts a real PostgreSQL instance; Spring starts a real HTTP server. The original five tests cover replay/conflict, rollback/retry, validation, concurrent overselling and concurrent duplicate requests. Three additional tests cover repeated cancellation, unknown IDs and eight concurrent cancellations. No mock database.
 
 ## Tradeoffs
-Single-SKU orders only; no payment, authentication, TLS, OpenAPI, stock administration or distributed messaging. Loopback-only demo. JDBC makes transaction semantics visible rather than hiding them behind ORM. The schema deliberately omits a foreign key so unknown SKUs can be rejected by the conditional update; a future stock administration feature should enforce referential integrity. The initial migration seeds demo stock. Failed orders do not reserve their UUID. No production security or performance claims. Docker image tags and dependencies are not digest-pinned.
+Single-SKU orders only; no payment, TLS, OpenAPI, stock administration or distributed messaging. Loopback-only demo. JDBC makes transaction semantics visible rather than hiding them behind ORM. The schema deliberately omits a foreign key so unknown SKUs can be rejected by the conditional update; a future stock administration feature should enforce referential integrity. The initial migration seeds demo stock. Failed orders do not reserve their UUID. No production security or performance claims. Docker image tags and dependencies are not digest-pinned.
 
 ## Verification
-Source and test suite authored with AI assistance on 2026-12-11. The original implementation's hosted [CI run](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/48768989671) reported success. Cancellation was added with AI assistance on 2026-12-12; its test execution is tracked separately in CI.
+Source and test suite authored with AI assistance on 2026-12-11. The original implementation's hosted [CI run](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/48768989671) reported success. Cancellation was added with AI assistance on 2026-12-12; [its hosted CI succeeded](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/48965847127). The security extension was AI-assisted on 2026-12-13; its build and tests are pending verification.
+
+## Security and read API
+
+Spring Security authenticates HTTP Basic credentials against two in-memory accounts with BCrypt hashes. Both passwords must be supplied at startup, distinct and 16–72 UTF-8 bytes. No default credentials. Use the same exported variables in the client shell (or enter the password interactively with curl -u operator).
+
+| Endpoint | Reader | Operator |
+| --- | --- | --- |
+| GET /orders/{id} | allowed | allowed |
+| PUT /orders/{id} | denied | allowed |
+| PUT /orders/{id}/cancellation | denied | allowed |
+
+Anonymous or invalid credentials receive 401; authenticated readers attempting writes receive 403. Unknown authenticated reads return 404. Other routes are denied. Three new HTTP integration tests check authentication, authorization, read results and unchanged inventory after denied writes; existing eight tests now authenticate as operator.
+
+Architecture: HTTP -> Spring Security filter chain -> role check -> MVC -> transactional service -> PostgreSQL. This is a local CLI demonstration, not production authentication: Basic credentials travel without TLS on loopback; CSRF is disabled for this CLI-only design, which must not be exposed to browsers or external networks. Roles are global, not tenant or owner scoped. No account lifecycle, rate limiting, identity provider, audit trail or credential rotation endpoint. Passwords are environment inputs, not committed; test credentials are synthetic. A production version should use TLS, an identity provider, object-level authorization and appropriate CSRF protection for browser clients.
 
 [Back to portfolio](../../README.md)
