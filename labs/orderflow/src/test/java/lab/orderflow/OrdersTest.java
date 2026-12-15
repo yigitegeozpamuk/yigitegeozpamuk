@@ -127,4 +127,40 @@ class OrdersTest {
         assertEquals(404,http.withBasicAuth("reader",READER).getForEntity(path,String.class).getStatusCode().value());
         assertEquals(404,http.withBasicAuth("operator",OP).getForEntity(path,String.class).getStatusCode().value());
     }
+
+    @Test void operationalEndpointsRequireOperator() {
+        for (String path : List.of("/actuator/health", "/actuator/prometheus")) {
+            assertEquals(401,http.getForEntity(path,String.class).getStatusCode().value());
+            assertEquals(403,http.withBasicAuth("reader",READER).getForEntity(path,String.class).getStatusCode().value());
+            assertEquals(200,http.withBasicAuth("operator",OP).getForEntity(path,String.class).getStatusCode().value());
+        }
+        assertEquals(403,http.withBasicAuth("operator",OP).getForEntity("/actuator/env",String.class).getStatusCode().value());
+    }
+    @Test void diagnosticsGenerateFreshIdsAndTemplatedMetrics() {
+        UUID id=UUID.randomUUID();
+        assertEquals(200,put(id,2));
+        var client=http.withBasicAuth("reader",READER);
+        var headers=new HttpHeaders();
+        headers.set("X-Request-ID","untrusted-client-value");
+        var first=client.exchange("/orders/"+id,HttpMethod.GET,new HttpEntity<>(headers),String.class);
+        var second=client.getForEntity("/orders/"+id,String.class);
+        assertEquals(200,first.getStatusCode().value());
+        assertEquals(200,second.getStatusCode().value());
+        String one=first.getHeaders().getFirst("X-Request-ID");
+        String two=second.getHeaders().getFirst("X-Request-ID");
+        assertNotNull(one); assertNotNull(two);
+        assertEquals(one,UUID.fromString(one).toString());
+        assertEquals(two,UUID.fromString(two).toString());
+        assertNotEquals(one,two);
+        var metrics=http.withBasicAuth("operator",OP).getForEntity("/actuator/prometheus",String.class);
+        assertEquals(200,metrics.getStatusCode().value());
+        String body=metrics.getBody();
+        assertNotNull(body);
+        assertTrue(body.lines().anyMatch(line -> line.startsWith("http_server_requests_seconds_count{")
+            && line.contains("uri=\"/orders/{id}\"")
+            && line.contains("method=\"GET\"")));
+        assertFalse(body.contains(id.toString()));
+        assertFalse(body.contains(one));
+        assertFalse(body.contains("untrusted-client-value"));
+    }
 }
