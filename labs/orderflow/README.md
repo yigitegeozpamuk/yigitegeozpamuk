@@ -49,4 +49,28 @@ Anonymous or invalid credentials receive 401; authenticated readers attempting w
 
 Architecture: HTTP -> Spring Security filter chain -> role check -> MVC -> transactional service -> PostgreSQL. This is a local CLI demonstration, not production authentication: Basic credentials travel without TLS on loopback; CSRF is disabled for this CLI-only design, which must not be exposed to browsers or external networks. Roles are global, not tenant or owner scoped. No account lifecycle, rate limiting, identity provider, audit trail or credential rotation endpoint. Passwords are environment inputs, not committed; test credentials are synthetic. A production version should use TLS, an identity provider, object-level authorization and appropriate CSRF protection for browser clients.
 
+## Operational diagnostics (2026-12-15)
+
+AI-assisted extension. The main-branch security CI failed on December 13 ([run](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/49101358122)); the password encoder and error-dispatch fix from the existing fix branch has now been applied to main. The new combined version is not yet verified.
+
+With the application running locally as above:
+```sh
+curl -u operator http://127.0.0.1:8080/actuator/health
+curl -u operator http://127.0.0.1:8080/actuator/prometheus
+curl -i -u reader http://127.0.0.1:8080/orders/11111111-1111-4111-8111-111111111111
+mvn verify
+```
+curl prompts for the appropriate password. Health and metrics are operator-only; health details and other actuator endpoints are not exposed.
+
+Architecture: request -> correlation filter -> security -> MVC -> transaction -> PostgreSQL. Actuator checks database connectivity; Micrometer records HTTP request counts and latency histograms, exported in Prometheus format. The filter generates a fresh UUID per request and returns X-Request-ID; its key-value completion log contains the ID, status, duration and escaped-exception flag, not client headers, URLs or payloads.
+
+Incident exercise: place an order, replay it with a different quantity (409), inspect the response ID and find the corresponding completion log. Compare HTTP counts and latency before and after the exercise. Example PromQL after configuring an authenticated external scraper:
+```promql
+sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))
+```
+Metrics count HTTP attempts, not committed orders; retries are counted separately. No per-order or request-ID metric labels are intended. Histograms cost memory and series cardinality; no external scraper, dashboard, alerting, tracing or durable log storage is included. Health is not a full business-readiness check. Completion logs are synchronous servlet diagnostics, not distributed traces; escaped exceptions are recorded as 500 estimates. Other framework logs are outside this filter's privacy guarantee. Keep the service on loopback.
+
+Two new integration tests cover endpoint access and request IDs/templated metric labels. Existing Maven CI covers the tests. Local Java 21 is available but Maven and Docker were unavailable in the authoring environment; no new test pass is claimed.
+
 [Back to portfolio](../../README.md)
