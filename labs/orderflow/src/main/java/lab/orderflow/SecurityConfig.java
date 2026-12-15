@@ -43,6 +43,7 @@ class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 // Let the container render errors from requests that already passed authorization.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus").hasRole("OPERATOR")
                 .requestMatchers(HttpMethod.GET, "/orders/*").hasAnyRole("READER", "OPERATOR")
                 .requestMatchers(HttpMethod.PUT, "/orders/*", "/orders/*/cancellation").hasRole("OPERATOR")
                 .anyRequest().denyAll())
