@@ -73,4 +73,8 @@ Metrics count HTTP attempts, not committed orders; retries are counted separatel
 
 Two new integration tests cover endpoint access and request IDs/templated metric labels. Existing Maven CI covers the tests. Local Java 21 is available but Maven and Docker were unavailable in the authoring environment; no new test pass is claimed.
 
+## Observability regression investigation (2026-12-16)
+
+Hosted [CI](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/49524506327) ran 13 tests: 11 passed, two failed with HTTP 404 on monitoring requests. Startup reported only one exposed actuator endpoint. Spring Boot integration tests suppress external meter registries by default; the test class now opts into observability with @AutoConfigureObservability so the real Prometheus registry can be exercised. This is an AI-assisted candidate fix, not a verified pass. Production exposure and authorization are unchanged. The existing HTTP assertions remain intact. Run `mvn verify` with Java 21 and Docker to reproduce; inspect the endpoint exposure log and Surefire reports if it fails.
+
 [Back to portfolio](../../README.md)
