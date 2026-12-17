@@ -77,4 +77,12 @@ Two new integration tests cover endpoint access and request IDs/templated metric
 
 Hosted [CI](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/49524506327) ran 13 tests: 11 passed, two failed with HTTP 404 on monitoring requests. Startup reported only one exposed actuator endpoint. Spring Boot integration tests suppress external meter registries by default; the test class now opts into observability with @AutoConfigureObservability so the real Prometheus registry can be exercised. This is an AI-assisted candidate fix, not a verified pass. Production exposure and authorization are unchanged. The existing HTTP assertions remain intact. Run `mvn verify` with Java 21 and Docker to reproduce; inspect the endpoint exposure log and Surefire reports if it fails.
 
+## Metric cardinality and privacy (2026-12-17)
+
+The December 16 candidate fix exposed both endpoints, but [CI](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/49780574410) still failed: 12 of 13 tests passed; the remaining assertion found an order UUID in the Prometheus response. The exact originating series was not captured in the logs.
+
+AI-assisted improvement: a Micrometer MeterFilter now allowlists URI labels for http.server.requests and maps other values to OTHER before registration. Known route templates remain distinct. This bounds URI cardinality and prevents raw path identifiers in that label, including paths rejected before MVC routing. Other meter names and labels are not covered by this policy. New routes must be explicitly added; unexpected paths lose per-route detail intentionally. No security rules or existing privacy assertions were relaxed.
+
+Two new tests exercise the mapping policy and anonymous/denied HTTP paths with synthetic UUIDs. Run Java 21 and Docker with `mvn verify` as above; existing CI executes the suite. New build and tests are pending verification. No deployment or performance claim.
+
 [Back to portfolio](../../README.md)
