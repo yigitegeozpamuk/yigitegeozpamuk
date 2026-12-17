@@ -138,6 +138,22 @@ class OrdersTest {
         }
         assertEquals(403,http.withBasicAuth("operator",OP).getForEntity("/actuator/env",String.class).getStatusCode().value());
     }
+    @Test void unknownAndDeniedPathsDoNotLeakIntoMetrics() {
+        String marker = UUID.randomUUID().toString();
+        assertEquals(401,http.getForEntity("/orders/"+marker,String.class).getStatusCode().value());
+        assertEquals(403,http.withBasicAuth("operator",OP)
+            .getForEntity("/unknown/"+marker,String.class).getStatusCode().value());
+        String body=http.withBasicAuth("operator",OP)
+            .getForObject("/actuator/prometheus",String.class);
+        assertNotNull(body);
+        assertFalse(body.contains(marker));
+    }
+    @Test void metricUriPolicyIsBounded() {
+        assertEquals("/orders/{id}",MetricPrivacy.safeUri("/orders/{id}"));
+        assertEquals("OTHER",MetricPrivacy.safeUri("/orders/"+UUID.randomUUID()));
+        assertEquals("OTHER",MetricPrivacy.safeUri(null));
+        assertEquals("OTHER",MetricPrivacy.safeUri("/unknown"));
+    }
     @Test void diagnosticsGenerateFreshIdsAndTemplatedMetrics() {
         UUID id=UUID.randomUUID();
         assertEquals(200,put(id,2));
