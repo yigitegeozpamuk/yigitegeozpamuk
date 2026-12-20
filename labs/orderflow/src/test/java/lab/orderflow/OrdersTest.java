@@ -31,8 +31,12 @@ class OrdersTest {
     static final String OP = "operator-test-password";
     static final String READER = "reader-test-password";
     @Autowired JdbcTemplate db;
+    @Autowired OutboxConsumer consumer;
+    @Autowired org.springframework.transaction.PlatformTransactionManager tx;
     @Autowired TestRestTemplate http;
     @BeforeEach void reset() {
+        db.update("DELETE FROM order_projection");
+        db.update("DELETE FROM order_outbox");
         db.update("DELETE FROM orders");
         db.update("UPDATE inventory SET available=10 WHERE sku='demo'");
     }
@@ -180,5 +184,32 @@ class OrdersTest {
         assertFalse(body.contains(id.toString()));
         assertFalse(body.contains(one));
         assertFalse(body.contains("untrusted-client-value"));
+    }
+    int events() { return db.queryForObject("SELECT count(*) FROM order_outbox",Integer.class); }
+    @Test void outboxRollbackAndReplay() {
+        UUID id=UUID.randomUUID();
+        assertEquals(409,put(id,11)); assertEquals(0,events());
+        assertEquals(200,put(id,2)); assertEquals(200,put(id,2));
+        assertEquals(200,cancel(id)); assertEquals(200,cancel(id));
+        assertEquals(2,events());
+        assertEquals(2,consumer.drain(100)); assertEquals(0,consumer.drain(100));
+        assertEquals("CANCELLED",db.queryForObject("SELECT status FROM order_projection WHERE order_id=?",String.class,id));
+    }
+    @Test void consumerRollbackLeavesEventsPending() {
+        UUID id=UUID.randomUUID(); assertEquals(200,put(id,2));
+        new org.springframework.transaction.support.TransactionTemplate(tx).executeWithoutResult(status -> {
+            assertEquals(1,consumer.drain(100));
+            status.setRollbackOnly();
+        });
+        assertEquals(0,db.queryForObject("SELECT count(*) FROM order_projection",Integer.class));
+        assertEquals(1,consumer.drain(100));
+        assertEquals("PLACED",db.queryForObject("SELECT status FROM order_projection WHERE order_id=?",String.class,id));
+    }
+    @Test void replayOlderEventCannotRegressProjection() {
+        UUID id=UUID.randomUUID(); assertEquals(200,put(id,2)); assertEquals(200,cancel(id));
+        assertEquals(2,consumer.drain(100));
+        db.update("UPDATE order_outbox SET processed_at=NULL WHERE status='PLACED'");
+        assertEquals(1,consumer.drain(100));
+        assertEquals("CANCELLED",db.queryForObject("SELECT status FROM order_projection WHERE order_id=?",String.class,id));
     }
 }

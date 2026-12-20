@@ -86,3 +86,14 @@ AI-assisted improvement: a Micrometer MeterFilter now allowlists URI labels for 
 Two new tests exercise the mapping policy and anonymous/denied HTTP paths with synthetic UUIDs. Run Java 21 and Docker with `mvn verify` as above; existing CI executes the suite. New build and tests are pending verification. No deployment or performance claim.
 
 [Back to portfolio](../../README.md)
+
+## Transactional outbox and local projection (2026-12-20)
+
+AI-assisted learning extension. V3 adds a PostgreSQL trigger that records placement and status changes in the same transaction as the order. Rollback removes the event; replay without a state change does not emit another event. Existing orders are not backfilled.
+
+Order transaction -> orders + order_outbox -> polling consumer -> order_projection.
+Enable the optional local worker with `mvn spring-boot:run -Dspring-boot.run.arguments=--orderflow.outbox.enabled=true` after the setup above. Place and cancel an order, then inspect `SELECT * FROM order_outbox ORDER BY event_id;` and `SELECT * FROM order_projection;` using a local PostgreSQL client. Polling is off by default and in tests.
+
+The worker locks up to 100 pending events with SKIP LOCKED, updates the projection only for newer event IDs, and acknowledges within the same database transaction. A failure rolls back the batch; the next poll retries. The projection is eventually consistent, not a public API. This demonstrates a database-local outbox, not external broker delivery or exactly-once distributed messaging. No dead-letter policy, retention, backfill, external broker or production deployment; a permanently failing event can impede progress. Trigger coupling trades explicit application events for database-enforced capture.
+
+Three new integration tests cover rollback and duplicate requests, consumer transaction rollback, and older event replay. Existing CI runs Maven verify. The December 17 [CI run](https://github.com/yigitegeozpamuk/yigitegeozpamuk/actions/runs/50037583200) failed compilation because MeterFilter.forMeters is unavailable; this change replaces it with a scoped map override without relaxing privacy assertions. New build and tests are not yet verified.

@@ -18,8 +18,15 @@ class MetricPrivacy {
 
     @Bean
     MeterFilter boundedHttpUris() {
-        return MeterFilter.forMeters(
-            id -> id.getName().equals("http.server.requests"),
-            MeterFilter.replaceTagValues("uri", MetricPrivacy::safeUri));
+        return new MeterFilter() {
+            @Override
+            public io.micrometer.core.instrument.Meter.Id map(io.micrometer.core.instrument.Meter.Id id) {
+                if (!id.getName().equals("http.server.requests")) return id;
+                return id.replaceTags(id.getTags().stream()
+                    .map(tag -> tag.getKey().equals("uri")
+                        ? io.micrometer.core.instrument.Tag.of("uri", safeUri(tag.getValue()))
+                        : tag).toList());
+            }
+        };
     }
 }
