@@ -17,3 +17,9 @@ The app uses Next.js, TypeScript and Supabase. Its discovery logic filters video
 One test captures a small but visible design decision. Given four clips grouped into two categories, the diversification function alternates the categories. Other tests cover the 10- and 45-second duration boundaries and check that ranking preserves the original list.
 
 *Private project in development.*
+
+### How the feed balances relevance and variety
+
+The initial score gives 40% weight to category interest, 25% to seeded exploration, 20% to editorial quality and 15% to freshness. A second pass looks for the first available clip from a different category. For example, pasta, pasta, soup becomes pasta, soup, pasta. This can move a lower-scoring clip ahead of a stronger match.
+
+[Read the TypeScript ranking and diversification functions](./crave-ranking.ts). These weights are design choices. A useful next test would compare saves per session and early skips with and without the second pass.
