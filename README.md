@@ -4,6 +4,12 @@ I study software engineering at the University of Europe for Applied Sciences in
 
 **Berlin, Germany** · Seeking a software or product engineering internship from **late July 2027**.
 
+## AI products
+
+[**ProductLens AI**](./projects/productlens.md) helps product teams trace a recommendation back to customer feedback. [Read how a failed 120-row analysis changed the workflow](./projects/productlens.md#what-happens-when-analysis-fails).
+
+[**AgentLedger**](https://github.com/yigitegeozpamuk/agentledger) estimates AI costs by work item from Mastra Factory events. The dashboard separates priced usage from runs with missing pricing data. [Try the local demo](https://github.com/yigitegeozpamuk/agentledger#quick-start).
+
 ## Selected engineering work
 
 | Project | Design decision | See it in code |
