@@ -19,3 +19,23 @@ The JavaScript frontend supports a guest workflow. The Python and FastAPI backen
 A Playwright scenario follows the small-step journey through feedback, optional browser storage and a page reload. It checks whether the chosen step is still there when the student returns.
 
 *Private, AI-assisted student project in development.*
+
+### When a second task interrupts a session
+
+If a student opens a planner task while a timer is paused, silently replacing the original goal would lose context. MindBridge keeps the original goal until the student finishes the session and handles the review.
+
+| Current state | Expected behavior when selecting a planner task |
+| --- | --- |
+| Idle | Start the selected time block and copy the task title into the focus goal. |
+| Running or paused | Keep the current goal and timer. |
+| Waiting for reflection | Keep the review open. |
+
+The following excerpt from the frontend test uses a simulated page. It starts a 15-minute block and checks what happens when another task tries to take over.
+
+```js
+assert(ctx.mbStartPlannerTask({ title: 'Send email', step: 'Write greeting' }, 15))
+assert.equal(timerState, 'running')
+assert.equal(nodes.get('timer-minutes').value, '15')
+assert(!ctx.mbStartPlannerTask({ title: 'Other', step: '' }, 10))
+assert.equal(nodes.get('mb-focus-goal').value, 'Send email')
+```
