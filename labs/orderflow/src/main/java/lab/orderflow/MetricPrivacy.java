@@ -21,7 +21,8 @@ class MetricPrivacy {
         return new MeterFilter() {
             @Override
             public io.micrometer.core.instrument.Meter.Id map(io.micrometer.core.instrument.Meter.Id id) {
-                if (!id.getName().equals("http.server.requests")) return id;
+                // Client and security instrumentation may also register URI tags.
+                if (id.getTag("uri") == null) return id;
                 return id.replaceTags(id.getTags().stream()
                     .map(tag -> tag.getKey().equals("uri")
                         ? io.micrometer.core.instrument.Tag.of("uri", safeUri(tag.getValue()))
