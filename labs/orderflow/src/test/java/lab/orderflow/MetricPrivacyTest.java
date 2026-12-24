@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MetricPrivacyTest {
     @Test void boundsClientAndServerUrisBeforeRegistration() {
-        try (var registry = new SimpleMeterRegistry()) {
+        var registry = new SimpleMeterRegistry();
+        try {
             registry.config().meterFilter(new MetricPrivacy().boundedHttpUris());
             for (String name : new String[]{"http.client.requests", "http.server.requests", "security.requests"}) {
                 for (int i = 0; i < 100; i++)
@@ -19,6 +20,8 @@ class MetricPrivacyTest {
             }
             registry.counter("business.events", "status", "PLACED").increment();
             assertEquals(1.0, registry.get("business.events").tag("status", "PLACED").counter().count());
+        } finally {
+            registry.close();
         }
     }
 }
