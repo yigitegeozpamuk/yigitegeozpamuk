@@ -1,0 +1,29 @@
+[
+  {
+    "name": "sensor-a-range",
+    "device": "sensor-a",
+    "args": [
+      "-c",
+      "assert 0 <= 42 <= 100"
+    ],
+    "timeout": 3
+  },
+  {
+    "name": "sensor-a-calibration",
+    "device": "sensor-a",
+    "args": [
+      "-c",
+      "assert abs(10.01-10)<0.1"
+    ],
+    "timeout": 3
+  },
+  {
+    "name": "sensor-b-range",
+    "device": "sensor-b",
+    "args": [
+      "-c",
+      "assert 0 <= 17 <= 100"
+    ],
+    "timeout": 3
+  }
+]
