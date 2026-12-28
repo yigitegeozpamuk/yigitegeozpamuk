@@ -5,7 +5,7 @@ import json
 import math
 import subprocess
 import sys
-import threading
+from collections import deque
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -29,31 +29,45 @@ def validate(data):
         seen.add(name)
     return data
 
-def execute(case, lock, cwd):
-    with lock:
-        start = time.monotonic()
-        status, code = "error", None
-        try:
-            p = subprocess.run([sys.executable, *case["args"]], cwd=cwd,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, timeout=case["timeout"])
-            code = p.returncode
-            status = "passed" if code == 0 else "failed"
-        except subprocess.TimeoutExpired:
-            status = "timeout"
-        except OSError:
-            pass
-        return dict(name=case["name"], device=case["device"], status=status,
-                    returncode=code, seconds=round(time.monotonic()-start, 6))
+def execute(case, cwd):
+    start = time.monotonic()
+    status, code = "error", None
+    try:
+        p = subprocess.run([sys.executable, *case["args"]], cwd=cwd,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=case["timeout"])
+        code = p.returncode
+        status = "passed" if code == 0 else "failed"
+    except subprocess.TimeoutExpired:
+        status = "timeout"
+    except OSError:
+        pass
+    return dict(name=case["name"], device=case["device"], status=status,
+                returncode=code, seconds=round(time.monotonic()-start, 6))
 
 def run(cases, workers, cwd):
     validate(cases)
     if type(workers) is not int or not 1 <= workers <= 32:
         raise ValueError("workers must be 1..32")
-    locks = {c["device"]: threading.Lock() for c in cases}
+    queues = {}
+    for index, case in enumerate(cases):
+        queues.setdefault(case["device"], deque()).append((index, case))
+    ready = deque(queues)
+    results = [None] * len(cases)
+    active = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(execute, c, locks[c["device"]], cwd) for c in cases]
-        return [f.result() for f in futures]
+        while ready or active:
+            while ready and len(active) < workers:
+                device = ready.popleft()
+                index, case = queues[device].popleft()
+                active[pool.submit(execute, case, cwd)] = (device, index)
+            done, _ = concurrent.futures.wait(active, return_when=concurrent.futures.FIRST_COMPLETED)
+            for future in sorted(done, key=lambda f: active[f][1]):
+                device, index = active.pop(future)
+                results[index] = future.result()
+                if queues[device]:
+                    ready.append(device)
+    return results
 
 def report(results, out):
     out.mkdir(parents=True, exist_ok=True)

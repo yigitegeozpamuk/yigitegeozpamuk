@@ -37,6 +37,33 @@ class RunnerTests(unittest.TestCase):
             results = runner.run([case("a1","a","a"),case("b1","b","b"),
                                   case("a2","a","a"),case("b2","b","b")],4,".")
         self.assertTrue(all(r["status"]=="passed" for r in results))
+    def test_busy_device_does_not_consume_worker_slots(self):
+        started_b = threading.Event()
+        order = []
+        def fake(c, cwd):
+            if c["name"] == "a1":
+                self.assertTrue(started_b.wait(3), "idle device B was starved")
+            if c["device"] == "b":
+                started_b.set()
+            else:
+                order.append(c["name"])
+            return dict(name=c["name"], status="passed")
+        cases = [case("a1"), case("a2"), case("a3"), case("b1", "b")]
+        with patch("runner.execute", side_effect=fake):
+            results = runner.run(cases, 2, ".")
+        self.assertEqual(order, ["a1", "a2", "a3"])
+        self.assertEqual([r["name"] for r in results], [c["name"] for c in cases])
+
+    def test_single_worker_round_robin(self):
+        order = []
+        def fake(c, cwd):
+            order.append(c["name"])
+            return dict(name=c["name"], status="passed")
+        cases = [case("a1"), case("a2"), case("b1", "b"), case("b2", "b")]
+        with patch("runner.execute", side_effect=fake):
+            runner.run(cases, 1, ".")
+        self.assertEqual(order, ["a1", "b1", "a2", "b2"])
+
     def test_validation(self):
         for cases in ([], [case("x"),case("x")], [case("x",timeout=float("nan"))], [case("x",timeout=0)]):
             with self.assertRaises(ValueError):
