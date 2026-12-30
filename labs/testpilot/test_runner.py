@@ -1,4 +1,7 @@
 import tempfile
+import os
+import sys
+import time
 import threading
 import unittest
 import xml.etree.ElementTree as ET
@@ -33,7 +36,7 @@ class RunnerTests(unittest.TestCase):
             with guard:
                 active.remove(device)
             return type("Result", (), {"returncode":0})()
-        with patch("runner.subprocess.run", side_effect=fake):
+        with patch("runner.os.name", "nt"), patch("runner.subprocess.run", side_effect=fake):
             results = runner.run([case("a1","a","a"),case("b1","b","b"),
                                   case("a2","a","a"),case("b2","b","b")],4,".")
         self.assertTrue(all(r["status"]=="passed" for r in results))
@@ -71,8 +74,21 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.run([case("x")],0,".")
     def test_launch_error(self):
-        with patch("runner.subprocess.run", side_effect=OSError):
+        with patch("runner.os.name", "nt"), patch("runner.subprocess.run", side_effect=OSError):
             self.assertEqual(runner.run([case("x")],1,".")[0]["status"],"error")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process groups")
+    def test_timeout_cleans_descendant(self):
+        with tempfile.TemporaryDirectory() as d:
+            child = "import time; from pathlib import Path; Path('started').touch(); time.sleep(2); Path('leaked').touch()"
+            parent = ("import subprocess, sys, time; "
+                      "subprocess.Popen([sys.executable, '-c', " + repr(child) + "]); "
+                      "time.sleep(10)")
+            result = runner.execute(case("tree", code=parent, timeout=1), d)
+            self.assertEqual(result["status"], "timeout")
+            self.assertTrue((Path(d)/"started").exists())
+            time.sleep(2)
+            self.assertFalse((Path(d)/"leaked").exists())
 
 if __name__ == "__main__":
     unittest.main()

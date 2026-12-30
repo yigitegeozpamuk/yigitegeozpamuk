@@ -4,6 +4,8 @@ import concurrent.futures
 import json
 import math
 import subprocess
+import os
+import signal
 import sys
 from collections import deque
 import time
@@ -33,10 +35,25 @@ def execute(case, cwd):
     start = time.monotonic()
     status, code = "error", None
     try:
-        p = subprocess.run([sys.executable, *case["args"]], cwd=cwd,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=case["timeout"])
-        code = p.returncode
+        if os.name == "posix":
+            with subprocess.Popen([sys.executable, *case["args"]], cwd=cwd,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, start_new_session=True) as p:
+                try:
+                    code = p.wait(timeout=case["timeout"])
+                finally:
+                    # Clean up descendants in the original group even on normal exit.
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    finally:
+                        p.wait()
+        else:
+            p = subprocess.run([sys.executable, *case["args"]], cwd=cwd,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=case["timeout"])
+            code = p.returncode
         status = "passed" if code == 0 else "failed"
     except subprocess.TimeoutExpired:
         status = "timeout"
